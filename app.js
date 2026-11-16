@@ -91,7 +91,47 @@ async function remove_ify_ads(req, res) {
 // Helper function to replace ads-related code in JS content
 // Returns the replaced code. If no ads code found, the returned string equals the input.
 function replaceAdsCode(jsCode) {
-    let replaced = jsCode.replace(/play\(\)\{.{0,100}this\.startPlay/, "play(){return; this.startPlay"); //For desktop main*.js file.
+    const myDonationMessagePopupFunctionCode = `
+        function trackAndShowDonation() {
+            const currentCount = parseInt(localStorage.getItem('triggerCount') || '0', 10);
+
+            const newCount = currentCount + 1;
+            localStorage.setItem('triggerCount', newCount.toString());
+
+            donationAcknowledged = localStorage.getItem('donationAcknowledged') || 'false';
+
+            if (newCount >= 100 && donationAcknowledged !== 'true') {
+                const existingElement = document.getElementsByTagName("app-video-user-data-bar")[0];
+
+                const newHtml = \`<div id="donation-message" style="color:orange;font-weight:800;">爱壹帆去广告插件已经帮您屏蔽了\${newCount}次广告。<a href="https://www.patreon.com/c/jingliu996" target="_blank" style="color:skyblue">能请我喝杯咖啡吗？</a></div>\`;
+
+                const donationElement = document.getElementById('donation-message');
+
+                if (donationElement) {
+                    donationElement.outerHTML = newHtml;
+                } else if (existingElement) {
+                    existingElement.insertAdjacentHTML('beforebegin', newHtml);
+                }
+            }
+
+            const donationLink = document.querySelector('#donation-message a');
+
+            if (donationLink) {
+                donationLink.addEventListener('click', function() {
+                    localStorage.setItem('donationAcknowledged', 'true');
+
+                    setTimeout(function() {
+                        const donationElement = document.getElementById('donation-message');
+                        if (donationElement) {
+                            donationElement.remove();
+                        }
+                    }, 5000);
+                }, { once: true });
+            }
+        }`
+    
+    let replaced = myDonationMessagePopupFunctionCode + '\n' + jsCode;
+    replaced = replaced.replace(/e\s*>\s*this.maxSecond\s*\?\s*this.stopPlay\(\)/, "trackAndShowDonation();e=1000;e>this.maxSecond?this.stopPlay()"); //For desktop main*.js file.
     replaced = replaced.replace(/isFilterAds\s*:\s*function\(\)\s*\{/, "isFilterAds:function(){return true;"); //For mobile chunk*.js file.
     if (replaced === jsCode) {
         console.log('[remove-iyf-ads] No ads related code found in this file.');
@@ -150,7 +190,7 @@ async function obfuscateViaRemoteApi(jsCode, timeoutMs) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        const obfResponse = await fetch('http://localhost:8090/api/obfuscate', {
+        const obfResponse = await fetch('http://localhost:7090/api/obfuscate', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
