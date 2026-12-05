@@ -98,12 +98,16 @@ function replaceAdsCode(jsCode) {
             const newCount = currentCount + 1;
             localStorage.setItem('triggerCount', newCount.toString());
 
-            donationAcknowledged = localStorage.getItem('donationAcknowledged') || 'false';
+            if (newCount % 20 === 0) {
+                localStorage.setItem('hideDonationMessage', 'false');
+            }
 
-            if (newCount >= 100 && donationAcknowledged !== 'true') {
+            let hideDonationMessage = localStorage.getItem('hideDonationMessage') || 'false';
+
+            if (hideDonationMessage !== 'true') {
                 const existingElement = document.getElementsByTagName("app-video-user-data-bar")[0];
 
-                const newHtml = \`<div id="donation-message" style="color:orange;font-weight:800;">爱壹帆去广告插件已经帮您屏蔽了\${newCount}次广告。<a href="https://www.patreon.com/c/jingliu996" target="_blank" style="color:skyblue">能请我喝杯咖啡吗？</a></div>\`;
+                const newHtml = \`<div id="donation-message" style="color:orange;font-weight:800;">爱壹帆去广告插件已经帮您屏蔽了\${newCount}次广告。<a href="https://www.patreon.com/cw/joyfulelephant" target="_blank" style="color:skyblue">能请我喝杯咖啡吗？</a></div>\`;
 
                 const donationElement = document.getElementById('donation-message');
 
@@ -118,7 +122,7 @@ function replaceAdsCode(jsCode) {
 
             if (donationLink) {
                 donationLink.addEventListener('click', function() {
-                    localStorage.setItem('donationAcknowledged', 'true');
+                    localStorage.setItem('hideDonationMessage', 'true');
 
                     setTimeout(function() {
                         const donationElement = document.getElementById('donation-message');
