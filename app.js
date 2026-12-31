@@ -22,6 +22,12 @@ app.use((req, res, next) => {
 // Compress all routes
 app.use(compression());
 
+// New endpoint to handle redirect from multilanes.com to patreon.com
+app.get('/redirect-to-donation-url', (req, res) => {
+    console.log('[redirect-to-donation-url] Redirecting to Patreon');
+    return res.redirect('https://www.patreon.com/cw/jliu');
+});
+
 // Define routes for GET and POST methods
 app.all('/remove-iyf-ads', async (req, res) => {
     try {
@@ -79,7 +85,7 @@ async function remove_ify_ads(req, res) {
         // No cache at all: generate simple-obfuscated version locally
         console.log('[remove-iyf-ads] Remote API failed (' + e.message + '), falling back to simple-obfuscated (esbuild)');
         const jsFileOriginalContent = await getJsFileContent(originalUrl);
-        let replacedJsFileContent = replaceAdsCode(jsFileOriginalContent);
+                let replacedJsFileContent = replaceAdsCode(jsFileOriginalContent);
         replacedJsFileContent = await minifyWithEsbuild(replacedJsFileContent);
         ensureDir(jsFileSaveAbsPathSimpleObf);
         fs.writeFileSync(jsFileSaveAbsPathSimpleObf, replacedJsFileContent);
@@ -91,6 +97,9 @@ async function remove_ify_ads(req, res) {
 // Helper function to replace ads-related code in JS content
 // Returns the replaced code. If no ads code found, the returned string equals the input.
 function replaceAdsCode(jsCode) {
+    // Use relative path for redirect endpoint on the same server
+    const donationUrl = 'https://www.multilanes.com/redirect-to-donation-url';
+    
     const myDonationMessagePopupFunctionCode = `
         function trackAndShowDonation() {
             const currentCount = parseInt(localStorage.getItem('triggerCount') || '0', 10);
@@ -107,7 +116,7 @@ function replaceAdsCode(jsCode) {
             if (hideDonationMessage !== 'true') {
                 const existingElement = document.getElementsByTagName("app-video-user-data-bar")[0];
 
-                const newHtml = \`<div id="donation-message" style="color:orange;font-weight:800;">爱壹帆去广告插件已经帮您屏蔽了\${newCount}次广告。<a href="https://www.patreon.com/cw/joyfulelephant" target="_blank" style="color:skyblue">能请我喝杯咖啡吗？</a></div>\`;
+                const newHtml = \`<div id="donation-message" style="color:orange;font-weight:800;">爱壹帆去广告插件已经帮您屏蔽了\${newCount}次广告。<a href="${donationUrl}" target="_blank" style="color:skyblue">能请我喝杯咖啡吗？</a></div>\`;
 
                 const donationElement = document.getElementById('donation-message');
 
